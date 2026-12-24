@@ -1,7 +1,3 @@
-# 리뷰 요청 자동 지정 (CONTRIBUTING 6장, D-012). 마지막에 맞는 줄이 이긴다.
+# 리뷰 요청 자동 지정. 알림용이고 승인은 아무 팀원 1명이면 된다 (CONTRIBUTING 6장, D-012).
 /.github/                @paaaraaaeaaa @yang7493
-/infra/                  @paaaraaaeaaa @yang7493
 /.claude/                @paaaraaaeaaa @yang7493
-/CONTRIBUTING.md         @paaaraaaeaaa @yang7493
-/CLAUDE.md               @paaaraaaeaaa @yang7493
-/docs/02-planning/       @eunjung01230

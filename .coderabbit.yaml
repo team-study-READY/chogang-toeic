@@ -26,7 +26,7 @@ reviews:
         - 답을 내기 전 응답에 정답·해설이 있는 곳.
         - 로그인한 계정의 소유를 확인하지 않고 id로 조회하는 곳. 남의 자원에 403을 주는 곳(404여야 함).
         - 관리자 API에 역할 검사가 없는 곳, 관리자 응답에 개인별 풀이가 있는 곳.
-        - 다른 도메인의 Entity·Repository·Service 직접 import (api 패키지만 허용).
+        - 다른 도메인의 Entity·Repository 직접 사용 (Service만 허용).
         - 첫 풀이를 덮어쓰는 UPDATE, LocalDateTime.now()·Instant.now() 직접 호출.
         - 로그에 세션·비밀번호·이름·이메일·문제 본문.
     - path: "backend/src/main/resources/db/migration/**"

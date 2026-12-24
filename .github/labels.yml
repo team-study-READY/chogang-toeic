@@ -11,4 +11,4 @@
 - { name: "area:content", color: "c5def5", description: "문제·해설·어휘·파일 등록" }
 - { name: "area:learning", color: "c5def5", description: "풀이·오늘의 학습·오답 복습·어휘 테스트" }
 - { name: "area:report", color: "c5def5", description: "반별 취약 유형" }
-- { name: "risk:L3", color: "b60205", description: "인증·권한·개인정보·정답 노출·마이그레이션·CI (ai-rules 작업 등급)" }
+- { name: "risk:strict", color: "b60205", description: "인증·권한·개인정보·정답 노출·마이그레이션·CI (ai-rules 엄격 대상)" }
