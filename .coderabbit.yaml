@@ -19,7 +19,7 @@ reviews:
     - path: "**/*"
       instructions: |
         규칙 원본은 docs/04-development/개발규칙.md 1장이다.
-        - 기획안 3장 요구(R1~R14) 밖 기능, 11장 미정 사항을 임의로 정한 코드.
+        - 기획안 4장의 지금 단계(①)·Should 밖 기능, 11장 미정 사항을 임의로 정한 코드.
         - 비밀값, .env, 실제 개인정보, 협력 학원의 실제 문제·해설로 보이는 내용.
     - path: "backend/**"
       instructions: |

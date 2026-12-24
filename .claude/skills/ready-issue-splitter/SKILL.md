@@ -1,6 +1,6 @@
 ---
 name: ready-issue-splitter
-description: 기획안의 요구 기능(3장 R1~R14)을 GitHub 이슈 초안으로 쪼갠다. 백엔드 도메인 하나 또는 화면 하나를 본체로, BE·FE 짝 이슈와 선행 관계, 라벨까지 적는다. 이슈를 만들지는 않고 초안만 돌려준다. 사람이 /ready-issue-splitter로 부를 때만 쓴다.
+description: 기획안의 요구 기능(3장 R1~R15)을 GitHub 이슈 초안으로 쪼갠다. 백엔드 도메인 하나 또는 화면 하나를 본체로, BE·FE 짝 이슈와 선행 관계, 라벨까지 적는다. 이슈를 만들지는 않고 초안만 돌려준다. 사람이 /ready-issue-splitter로 부를 때만 쓴다.
 disable-model-invocation: true
 ---
 

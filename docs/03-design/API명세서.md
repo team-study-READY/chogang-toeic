@@ -56,7 +56,7 @@
   "role": "LEARNER",
   "passwordChangeRequired": false,
   "aiConsent": true,
-  "goal": { "targetScore": 800, "examDate": "2027-02-28", "dailyCount": null },
+  "goal": { "targetScore": 700, "examDate": "2027-02-28", "dailyCount": null },
   "today": "2027-01-13",
   "demo": false
 }
@@ -67,7 +67,7 @@
 `PUT /api/me/goal` → 200, 응답은 `GET /api/me`와 같다. 셋 다 `null`이 될 수 있다. `dailyCount`는 직접 고를 때만 10·20·30을 넣고, `null`이면 학습 계획이 정한다.
 
 ```json
-{ "targetScore": 800, "examDate": null, "dailyCount": null }
+{ "targetScore": 700, "examDate": null, "dailyCount": null }
 ```
 
 `PUT /api/me/ai-consent` → 200, 응답은 `GET /api/me`와 같다. 요청은 `{ "aiConsent": false }`.
@@ -79,9 +79,9 @@
 ```json
 {
   "date": "2027-01-13",
-  "requestedCount": 10,
+  "requestedCount": 20,
   "weakTypes": [
-    { "type": "전치사", "solved": 10, "correct": 4, "picked": 5 }
+    { "type": "전치사", "solved": 10, "correct": 4, "picked": 10 }
   ],
   "items": [
     {
@@ -100,7 +100,7 @@
 - **`result`가 `null`인 문제에는 정답, 해설, 해석, 유형을 넣지 않는다.** 유형도 힌트가 될 수 있다.
 - `weakTypes`가 비어 있으면 아직 약한 유형을 찾는 중이거나 약한 유형이 없는 것이다. 어느 쪽인지는 `GET /api/me/progress`로 안다.
 - `requestedCount`는 세트를 만들 때 정한 값이다. 나중에 하루 문제 수를 바꿔도 그대로다. 이번 주 계획의 값이고, 첫 세트는 최소 20이다.
-- `choices`는 Part 2에서 3개다. `group`은 음원이나 지문을 함께 쓰는 문제에만 있다(②). 모양은 그때 정하고, Part 5에서는 항상 `null`이다.
+- `choices`는 Part 2에서 3개다. `group`은 Part 5를 뺀 모든 파트에 있다(②). 모양은 그때 정하고, Part 5에서는 항상 `null`이다.
 - 남은 문제가 모자라면 `items`가 `requestedCount`보다 적다. 하나도 없으면 빈 배열이다.
 
 `POST /api/study/items/{itemId}/answer` → 200
@@ -122,7 +122,7 @@
 }
 ```
 
-- `elapsedMs`는 문제가 보인 때부터 걸린 시간이다. 서버가 0~300000으로 자른다. 다시 보낸 요청의 시간은 버린다.
+- `elapsedMs`는 문제가 보인 때부터 걸린 시간이다. 모르면 `null`을 보낸다. 0 이하는 `null`로, 300000을 넘으면 300000으로 저장한다. 다시 보낸 요청의 시간은 버린다.
 - `cause`는 `TRAP` `VOCA` `GRAMMAR` `RUSHED` `CONCEPT` `UNKNOWN`. 맞히면 `null`. 뜻은 기획안 5-5.
 - 같은 답을 다시 보내면 처음 결과를 그대로 준다. 다른 답이면 409 `ALREADY_ANSWERED`. 검사 순서는 [D03](../02-planning/domains/D03_학습.md)에 있다.
 - 자료에 해석이 없으면 `translation`은 `null`. 맞힌 문제는 `nextReviewDate`가 `null`.
@@ -147,7 +147,7 @@
 { "round": 2, "choice": "A", "elapsedMs": 9800 }
 ```
 
-- 응답은 3장의 답 제출과 같다. 7일 뒤 복습까지 맞혀 끝나면 `nextReviewDate`가 `null`이다.
+- 응답은 3장의 답 제출과 같고 `cause`만 항상 `null`이다. 7일 뒤 복습까지 맞혀 끝나면 `nextReviewDate`가 `null`이다.
 - 같은 `round`에 같은 답을 다시 보내면 처음 결과를 주고, 다른 답이면 409 `ALREADY_ANSWERED`. `round`가 지금과 다르거나 이미 끝난 복습이면 409 `REVIEW_ROUND_MISMATCH`.
 
 ## 5. 내 학습 현황과 AI 분석
@@ -173,6 +173,7 @@
 
 - `solved`와 `correct`는 최근 첫 풀이 20문제까지만 센다. `minSolved`보다 적게 푼 유형은 `accuracy`가 `null`이다.
 - `change`는 지난주가 끝났을 때의 정답률과 지금의 차이(%p)다. 비교할 수 없으면 `null`.
+- `causes`는 첫 풀이만 센다.
 - 한 주는 월요일에 시작한다 🟡. `studyDates`는 최근 30일.
 - `estimatedScore`는 ①에서 항상 `NOT_READY`다. `READY`가 되면 `lc`·`rc`·`total`에 `{ "min": 300, "max": 350 }`처럼 범위를 준다 (기획안 5-12).
 
@@ -184,11 +185,12 @@
   "status": "READY",
   "summary": "전치사에서 시간 표현을 자주 헷갈리고 있어요.",
   "points": [
-    { "type": "전치사", "finding": "빨리 고른 문제에서 많이 틀렸어요.", "action": "빈칸 뒤의 시간 표현을 먼저 확인해 보세요." }
+    { "part": 5, "type": "전치사", "finding": "빨리 고른 문제에서 많이 틀렸어요.", "action": "빈칸 뒤의 시간 표현을 먼저 확인해 보세요." }
   ]
 }
 ```
 
+- `date`는 분석한 세트의 날짜다. 가장 최근 것을 주므로 오늘 것인지 화면이 확인한다.
 - `status`는 `NONE`(아직 판단할 만큼 풀지 않음), `PENDING`, `READY`, `FALLBACK`. `NONE`과 `PENDING`이면 `summary`는 `null`, `points`는 빈 배열이다.
 - 실패 이유는 응답에 넣지 않는다. 규칙은 [D05](../02-planning/domains/D05_AI분석.md)에 있다.
 
