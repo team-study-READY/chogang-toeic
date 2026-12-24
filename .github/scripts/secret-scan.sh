@@ -5,7 +5,8 @@
 set -uo pipefail
 BASE="$1"; HEAD="$2"; fail=0
 
-files=$(git -c core.quotepath=false diff --name-only --diff-filter=AM "$BASE...$HEAD")
+# --no-renames: 이름을 바꾸며 고친 파일도 새 파일로 보고 검사한다
+files=$(git -c core.quotepath=false diff --name-only --no-renames --diff-filter=AM "$BASE...$HEAD")
 
 # 1) 올리면 안 되는 파일
 while IFS= read -r f; do
