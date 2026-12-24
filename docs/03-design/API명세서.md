@@ -39,7 +39,7 @@
 `POST /api/auth/signup` → 201, 로그인된 상태가 되고 응답은 `GET /api/me`와 같다.
 
 ```json
-{ "name": "김토익", "email": "learner@example.com", "password": "…", "classCode": "…", "consentVersion": "2026-12-v1" }
+{ "name": "김토익", "email": "learner@example.com", "password": "…", "classCode": "…", "consentVersion": "2026-12-v1", "aiConsent": true }
 ```
 
 `consentVersion`이 서버의 현재 문구 버전과 다르면 400 `INVALID_INPUT`.
@@ -55,7 +55,8 @@
   "name": "김토익",
   "role": "LEARNER",
   "passwordChangeRequired": false,
-  "goal": { "targetScore": 800, "examDate": "2027-02-28", "dailyCount": 10 },
+  "aiConsent": true,
+  "goal": { "targetScore": 700, "examDate": "2027-02-28", "dailyCount": null },
   "today": "2027-01-13",
   "demo": false
 }
@@ -63,11 +64,13 @@
 
 `role`은 `LEARNER` 또는 `ADMIN`. 목표를 정하기 전과 관리자는 `goal`이 `null`이다. `targetScore`와 `examDate`는 건너뛰면 `null`이다.
 
-`PUT /api/me/goal` → 200, 응답은 `GET /api/me`와 같다. `dailyCount`는 10·20·30, 나머지는 `null`이 될 수 있다.
+`PUT /api/me/goal` → 200, 응답은 `GET /api/me`와 같다. 셋 다 `null`이 될 수 있다. `dailyCount`는 직접 고를 때만 10·20·30을 넣고, `null`이면 학습 계획이 정한다.
 
 ```json
-{ "targetScore": 800, "examDate": null, "dailyCount": 10 }
+{ "targetScore": 700, "examDate": null, "dailyCount": null }
 ```
+
+`PUT /api/me/ai-consent` → 200, 응답은 `GET /api/me`와 같다. 요청은 `{ "aiConsent": false }`.
 
 ## 3. 오늘의 학습
 
@@ -76,13 +79,15 @@
 ```json
 {
   "date": "2027-01-13",
-  "requestedCount": 10,
+  "requestedCount": 20,
   "weakTypes": [
-    { "type": "전치사", "solved": 10, "correct": 4, "picked": 5 }
+    { "type": "전치사", "solved": 10, "correct": 4, "picked": 10 }
   ],
   "items": [
     {
       "itemId": 101,
+      "part": 5,
+      "group": null,
       "sentence": "The meeting will be held ------- Friday.",
       "choices": { "A": "on", "B": "in", "C": "at", "D": "of" },
       "result": null
@@ -94,13 +99,14 @@
 - `items`는 풀 순서대로다. `result`가 `null`인 첫 문제부터 이어 푼다. 이미 푼 문제의 `result`에는 아래 답 제출의 응답이 그대로 들어간다.
 - **`result`가 `null`인 문제에는 정답, 해설, 해석, 유형을 넣지 않는다.** 유형도 힌트가 될 수 있다.
 - `weakTypes`가 비어 있으면 아직 약한 유형을 찾는 중이거나 약한 유형이 없는 것이다. 어느 쪽인지는 `GET /api/me/progress`로 안다.
-- `requestedCount`는 세트를 만들 때 정한 값이다. 나중에 하루 문제 수를 바꿔도 그대로다. 첫 세트는 최소 20이고, 목표를 정하지 않았으면 10으로 본다.
+- `requestedCount`는 세트를 만들 때 정한 값이다. 나중에 하루 문제 수를 바꿔도 그대로다. 이번 주 계획의 값이고, 첫 세트는 최소 20이다.
+- `choices`는 Part 2에서 3개다. `group`은 Part 5를 뺀 모든 파트에 있다(②). 모양은 그때 정하고, Part 5에서는 항상 `null`이다.
 - 남은 문제가 모자라면 `items`가 `requestedCount`보다 적다. 하나도 없으면 빈 배열이다.
 
 `POST /api/study/items/{itemId}/answer` → 200
 
 ```json
-{ "choice": "B" }
+{ "choice": "B", "elapsedMs": 21500 }
 ```
 
 ```json
@@ -109,12 +115,15 @@
   "correct": false,
   "answer": "A",
   "type": "전치사",
+  "cause": "TRAP",
   "explanation": "요일 앞에는 on을 쓴다.",
   "translation": "회의는 금요일에 열린다.",
   "nextReviewDate": "2027-01-14"
 }
 ```
 
+- `elapsedMs`는 문제가 보인 때부터 걸린 시간이다. 모르면 `null`을 보낸다. 0 이하는 `null`로, 300000을 넘으면 300000으로 저장한다. 다시 보낸 요청의 시간은 버린다.
+- `cause`는 `TRAP` `VOCA` `GRAMMAR` `RUSHED` `CONCEPT` `UNKNOWN`. 맞히면 `null`. 뜻은 기획안 5-5.
 - 같은 답을 다시 보내면 처음 결과를 그대로 준다. 다른 답이면 409 `ALREADY_ANSWERED`. 검사 순서는 [D03](../02-planning/domains/D03_학습.md)에 있다.
 - 자료에 해석이 없으면 `translation`은 `null`. 맞힌 문제는 `nextReviewDate`가 `null`.
 
@@ -135,32 +144,82 @@
 `POST /api/reviews/{reviewId}/answer` → 200. 받은 `round`를 그대로 보낸다.
 
 ```json
-{ "round": 2, "choice": "A" }
+{ "round": 2, "choice": "A", "elapsedMs": 9800 }
 ```
 
-- 응답은 3장의 답 제출과 같다. 7일 뒤 복습까지 맞혀 끝나면 `nextReviewDate`가 `null`이다.
+- 응답은 3장의 답 제출과 같고 `cause`만 항상 `null`이다. 7일 뒤 복습까지 맞혀 끝나면 `nextReviewDate`가 `null`이다.
 - 같은 `round`에 같은 답을 다시 보내면 처음 결과를 주고, 다른 답이면 409 `ALREADY_ANSWERED`. `round`가 지금과 다르거나 이미 끝난 복습이면 409 `REVIEW_ROUND_MISMATCH`.
 
-## 5. 내 학습 현황
+## 5. 내 학습 현황과 AI 분석
 
 `GET /api/me/progress` → 200
 
 ```json
 {
   "types": [
-    { "type": "전치사", "solved": 10, "correct": 4, "accuracy": 40, "weak": true },
-    { "type": "시제", "solved": 3, "correct": 2, "accuracy": null, "weak": false }
+    { "part": 5, "type": "전치사", "solved": 10, "correct": 4, "accuracy": 40, "change": -10, "weak": true },
+    { "part": 5, "type": "시제", "solved": 3, "correct": 2, "accuracy": null, "change": null, "weak": false }
   ],
   "minSolved": 5,
+  "levels": [ { "part": 5, "level": 3 } ],
+  "causes": [ { "cause": "TRAP", "count": 4 }, { "cause": "RUSHED", "count": 2 } ],
   "solvedThisWeek": 34,
-  "studyDates": ["2027-01-11", "2027-01-12"]
+  "studySecondsToday": 780,
+  "studySecondsThisWeek": 3120,
+  "studyDates": ["2027-01-11", "2027-01-12"],
+  "estimatedScore": { "status": "NOT_READY", "missing": ["LC", "PART6", "PART7"], "lc": null, "rc": null, "total": null }
 }
 ```
 
 - `solved`와 `correct`는 최근 첫 풀이 20문제까지만 센다. `minSolved`보다 적게 푼 유형은 `accuracy`가 `null`이다.
+- `change`는 지난주가 끝났을 때의 정답률과 지금의 차이(%p)다. 비교할 수 없으면 `null`.
+- `causes`는 첫 풀이만 센다.
 - 한 주는 월요일에 시작한다 🟡. `studyDates`는 최근 30일.
+- `estimatedScore`는 ①에서 항상 `NOT_READY`다. `READY`가 되면 `lc`·`rc`·`total`에 `{ "min": 300, "max": 350 }`처럼 범위를 준다 (기획안 5-12).
 
-## 6. 아직 정하지 않은 것
+`GET /api/me/analysis` → 200
 
-- 비밀번호 변경, 푼 문제 다시 보기, 어휘, 관리자 API의 값. 맡은 사람이 구현을 시작할 때 이 문서에 더한다.
+```json
+{
+  "date": "2027-01-13",
+  "status": "READY",
+  "summary": "전치사에서 시간 표현을 자주 헷갈리고 있어요.",
+  "points": [
+    { "part": 5, "type": "전치사", "finding": "빨리 고른 문제에서 많이 틀렸어요.", "action": "빈칸 뒤의 시간 표현을 먼저 확인해 보세요." }
+  ]
+}
+```
+
+- `date`는 분석한 세트의 날짜다. 가장 최근 것을 주므로 오늘 것인지 화면이 확인한다.
+- `status`는 `NONE`(아직 판단할 만큼 풀지 않음), `PENDING`, `READY`, `FALLBACK`. `NONE`과 `PENDING`이면 `summary`는 `null`, `points`는 빈 배열이다.
+- 실패 이유는 응답에 넣지 않는다. 규칙은 [D05](../02-planning/domains/D05_AI분석.md)에 있다.
+
+## 6. 학습 계획과 개념 자료
+
+`GET /api/me/plan` → 200
+
+```json
+{
+  "weekStart": "2027-01-11",
+  "dailyCount": 20,
+  "chosenByLearner": false,
+  "focusTypes": ["전치사", "시제"],
+  "wordCount": 10,
+  "solvedThisWeek": 34,
+  "targetThisWeek": 140,
+  "comment": { "status": "READY", "message": "이번 주는 전치사와 시제에 집중해요.", "tips": [] }
+}
+```
+
+`comment.status`는 분석과 같다. `NONE`은 없다.
+
+`GET /api/lessons/today` → 200. 약한 유형의 자료가 없으면 빈 배열이다.
+
+```json
+{ "items": [ { "lessonId": 7, "part": 5, "type": "전치사", "title": "시간 전치사", "body": "…" } ] }
+```
+
+## 7. 아직 정하지 않은 것
+
+- 비밀번호 변경, 푼 문제 다시 보기, 어휘, 관리자, 실제 성적 입력, 음원·지문 묶음의 값. 맡은 사람이 구현을 시작할 때 이 문서에 더한다.
 - 이 문서의 CSRF 쿠키 방식은 스캐폴딩 때 실제로 되는지 확인한다.
