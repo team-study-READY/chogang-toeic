@@ -42,7 +42,7 @@
 { "name": "김토익", "email": "learner@example.com", "password": "…", "classCode": "…", "consentVersion": "2026-12-v1", "aiConsent": true }
 ```
 
-`consentVersion`이 서버의 현재 문구 버전과 다르면 400 `INVALID_INPUT`.
+동의 문구에는 만 18세 이상이라는 확인이 들어 있다. 화면은 체크해야만 이 요청을 보낼 수 있게 한다 (D-021). `consentVersion`이 서버의 현재 문구 버전과 다르면 400 `INVALID_INPUT`.
 
 `POST /api/auth/login` → 200, 응답은 `GET /api/me`와 같다. 요청은 `email`, `password`.
 
@@ -193,7 +193,7 @@
 
 - `date`는 분석한 세트의 날짜다. 가장 최근 것을 주므로 오늘 것인지 화면이 확인한다.
 - `status`는 `NONE`(아직 판단할 만큼 풀지 않음), `PENDING`, `READY`, `FALLBACK`. `NONE`과 `PENDING`이면 `summary`는 `null`, `points`는 빈 배열이다.
-- `lesson`은 그 유형의 개념 자료이고 없으면 `null`. `wrongAnswerIds`는 분석한 세트에서 그 유형을 틀린 본인의 답 번호이고, 이미 채점한 것만 있다. 둘 다 서버가 붙인다 (D-022).
+- `lesson`은 그 유형의 개념 자료이고 없으면 `null`. `wrongAnswerIds`는 분석한 세트에서 그 유형을 틀린 본인의 답 번호이고, 이미 채점한 것만 있다. 둘 다 서버가 붙인다 (D-022). 화면은 `GET /api/lessons/{lessonId}`와 `GET /api/answers/{answerId}`로 연다.
 - 실패 이유는 응답에 넣지 않는다. 규칙은 [D05](../02-planning/domains/D05_AI분석.md)에 있다.
 
 ## 6. 학습 계획과 개념 자료

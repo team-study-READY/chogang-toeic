@@ -86,9 +86,11 @@ for (const file of walk(root)) {
 
 // 「수정 기록」: 문서의 마지막 ## 절이고, 날짜로 시작하는 줄이 하나 이상 있어야 한다
 const needsHistory = (p) => (p.startsWith('docs/') && p.endsWith('.md')) || p === 'CONTRIBUTING.md';
-const stripCode = (s) => s.replace(/^\s*```[\s\S]*?^\s*```/gm, '').replace(/`[^`\n]*`/g, '');
+const stripFence = (s) => s.replace(/^\s*```[\s\S]*?^\s*```/gm, '');
+// 버전 표기를 찾을 때는 인라인 코드와 링크 주소도 뺀다
+const prose = (s) => stripFence(s).replace(/`[^`\n]*`/g, '').replace(/https?:\/\/[^\s)>]+/g, '');
 const historyRows = (s) => {
-  const last = stripCode(s.replace(/\r/g, '')).split(/^## /m).pop();
+  const last = stripFence(s.replace(/\r/g, '')).split(/^## /m).pop();
   if (!/^수정 기록\s*\n/.test(last)) return null;
   return last.split('\n').filter((l) => /^\| \d{4}-\d{2}-\d{2} \| [^|]*[^|\s][^|]* \| (-|#\d+(, #\d+)*) \|$/.test(l));
 };
@@ -96,7 +98,7 @@ for (const file of walk(root).filter((f) => needsHistory(rel(f)))) {
   const text = readFileSync(file, 'utf8');
   const rows = historyRows(text);
   if (!rows?.length) fail(file, 1, '문서가 「## 수정 기록」 표로 끝나지 않음 (| 날짜 | 바꾼 내용 | #이슈 |)');
-  if (/(?<![\w.])v\d+\.\d+/i.test(stripCode(text))) fail(file, 1, '문서에 버전 표기(v0.1 등)를 쓰지 않음. 수정 기록에 적는다');
+  if (/(?<![\w.])v\d+\.\d+/i.test(prose(text))) fail(file, 1, '문서에 버전 표기(v0.1 등)를 쓰지 않음. 수정 기록에 적는다');
 }
 
 const base = process.argv[2];

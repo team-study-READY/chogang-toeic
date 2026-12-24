@@ -23,13 +23,13 @@ erDiagram
   question_group ||--o{ media : "②"
   question ||--|{ question_choice : ""
 
-  study_set ||--|{ study_item : ""
+  study_set ||--o{ study_item : ""
   question ||--o{ study_item : ""
   study_item ||--o| answer : ""
   question ||--o{ answer : ""
   question ||--o{ review : ""
   review ||--o{ review_answer : ""
-  word_set ||--|{ word_item : ""
+  word_set ||--o{ word_item : ""
   word ||--o{ word_item : ""
   word ||--o{ word_review : ""
 ```
