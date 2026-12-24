@@ -20,6 +20,7 @@
 | [D02 콘텐츠](02-planning/domains/D02_콘텐츠.md) | 〃 |
 | [D03 학습](02-planning/domains/D03_학습.md) | 〃 |
 | [D04 분석](02-planning/domains/D04_분석.md) | 〃 |
+| [D05 AI 분석](02-planning/domains/D05_AI분석.md) | AI에 보내는 값, 받는 형식, 실패 처리, 화면 |
 
 ## 03-design — 설계 (스캐폴딩 때 시작)
 
