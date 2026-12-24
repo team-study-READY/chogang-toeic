@@ -7,18 +7,20 @@
 
 | 알고 싶은 것 | 파일 |
 | --- | --- |
+| 문서 전체 목차 (노션 양식 순서) | `docs/README.md` |
 | 무엇을 왜 만드나, 범위·규칙·미정 | `docs/02-planning/토익_학습앱_기획안.md` (장 번호로 인용) |
 | 도구·버전·패키지 구조 | `docs/01-overview/기술스택.md` |
 | 서버·포트·메트릭·로그 | `docs/01-overview/아키텍처.md` |
 | 도메인별 API·테이블·화면 (BE/FE) | `docs/02-planning/domains/` |
-| **코드 규칙** | `docs/04-development/개발규칙.md` |
-| 결정 번호 `D-xxx` | `docs/04-development/결정기록.md` |
+| **코드 규칙** | `docs/05-convention/개발규칙.md`, `코드컨벤션_BE.md`, `코드컨벤션_FE.md` |
+| 결정 번호 `D-xxx` | `docs/04-schedule/결정기록.md` |
 | 브랜치·커밋·PR | `CONTRIBUTING.md` |
 
 ## 규칙
 
 - 공통 AI 규칙: `.claude/rules/ai-rules.md`, `security.md`, `verification.md`.
 - 문서에 없으면 지어내지 않고 ❓로 표시해 묻는다. 문서와 코드가 다르면 문서가 기준이고, 차이를 보고한다.
+- **`docs/`의 문서나 CONTRIBUTING을 고치면 같은 PR에서 그 문서 끝의 「수정 기록」에 한 줄을 더한다.** 문서에 `v0.1` 같은 버전을 붙이지 않는다. (CONTRIBUTING 3-1, D-020)
 - 기획안 3장의 요구(R1~R15)를 임의로 빼지 않는다. 구현은 **4장에 "지금 단계"로 적힌 것만** 한다. 다음 단계의 것(서버, DB, AI 호출 등)을 먼저 만들지 않는다. 11장 미정과 열린 `decision` 이슈를 임의로 정하지 않는다.
 
 ## 특히 조심할 것
@@ -34,7 +36,7 @@
 
 | 어디서 | 명령 | 뜻 |
 | --- | --- | --- |
-| 루트 | `node scripts/check-docs.mjs` | 문서 링크·결정 번호 검사 |
+| 루트 | `node scripts/check-docs.mjs` | 문서 링크·결정 번호·수정 기록 검사 |
 | `backend/` | `./gradlew build` | 컴파일 + 테스트 (Docker 필요) |
 | `frontend/` | `pnpm lint && pnpm typecheck && pnpm test && pnpm build` | CI와 같은 순서 |
 

@@ -5,7 +5,7 @@ description: 이슈 하나를 그 범위만큼 구현한다. 로그인·정답 �
 
 # 이슈 → 코드
 
-절차와 범위의 원본은 [ai-rules](../../rules/ai-rules.md), 코드 규칙은 [개발규칙](../../../docs/04-development/개발규칙.md)이다. 목표는 **완료 조건을 통과하는 PR 하나**다.
+절차와 범위의 원본은 [ai-rules](../../rules/ai-rules.md), 코드 규칙은 [개발규칙](../../../docs/05-convention/개발규칙.md)이다. 목표는 **완료 조건을 통과하는 PR 하나**다.
 
 ## 1. 분석
 
