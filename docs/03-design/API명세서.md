@@ -42,6 +42,8 @@
 { "name": "김토익", "email": "learner@example.com", "password": "…", "classCode": "…", "consentVersion": "2026-12-v1" }
 ```
 
+`consentVersion`이 서버의 현재 문구 버전과 다르면 400 `INVALID_INPUT`.
+
 `POST /api/auth/login` → 200, 응답은 `GET /api/me`와 같다. 요청은 `email`, `password`.
 
 `POST /api/auth/logout` → 204
@@ -60,6 +62,12 @@
 ```
 
 `role`은 `LEARNER` 또는 `ADMIN`. 목표를 정하기 전과 관리자는 `goal`이 `null`이다. `targetScore`와 `examDate`는 건너뛰면 `null`이다.
+
+`PUT /api/me/goal` → 200, 응답은 `GET /api/me`와 같다. `dailyCount`는 10·20·30, 나머지는 `null`이 될 수 있다.
+
+```json
+{ "targetScore": 800, "examDate": null, "dailyCount": 10 }
+```
 
 ## 3. 오늘의 학습
 
@@ -86,6 +94,7 @@
 - `items`는 풀 순서대로다. `result`가 `null`인 첫 문제부터 이어 푼다. 이미 푼 문제의 `result`에는 아래 답 제출의 응답이 그대로 들어간다.
 - **`result`가 `null`인 문제에는 정답, 해설, 해석, 유형을 넣지 않는다.** 유형도 힌트가 될 수 있다.
 - `weakTypes`가 비어 있으면 아직 약한 유형을 찾는 중이거나 약한 유형이 없는 것이다. 어느 쪽인지는 `GET /api/me/progress`로 안다.
+- `requestedCount`는 세트를 만들 때 정한 값이다. 나중에 하루 문제 수를 바꿔도 그대로다. 첫 세트는 최소 20이고, 목표를 정하지 않았으면 10으로 본다.
 - 남은 문제가 모자라면 `items`가 `requestedCount`보다 적다. 하나도 없으면 빈 배열이다.
 
 `POST /api/study/items/{itemId}/answer` → 200
@@ -106,7 +115,7 @@
 }
 ```
 
-- 같은 답을 다시 보내면 처음 결과를 그대로 준다. 다른 답이면 409 `ALREADY_ANSWERED`.
+- 같은 답을 다시 보내면 처음 결과를 그대로 준다. 다른 답이면 409 `ALREADY_ANSWERED`. 검사 순서는 [D03](../02-planning/domains/D03_학습.md)에 있다.
 - 자료에 해석이 없으면 `translation`은 `null`. 맞힌 문제는 `nextReviewDate`가 `null`.
 
 ## 4. 오답 복습
@@ -121,6 +130,8 @@
 }
 ```
 
+3장과 같이 풀기 전에는 정답, 해설, 해석, 유형을 넣지 않는다.
+
 `POST /api/reviews/{reviewId}/answer` → 200. 받은 `round`를 그대로 보낸다.
 
 ```json
@@ -128,7 +139,7 @@
 ```
 
 - 응답은 3장의 답 제출과 같다. 7일 뒤 복습까지 맞혀 끝나면 `nextReviewDate`가 `null`이다.
-- 같은 `round`에 같은 답을 다시 보내면 처음 결과를 주고, 다른 답이면 409 `ALREADY_ANSWERED`. 아직 오지 않은 `round`면 409 `REVIEW_ROUND_MISMATCH`.
+- 같은 `round`에 같은 답을 다시 보내면 처음 결과를 주고, 다른 답이면 409 `ALREADY_ANSWERED`. `round`가 지금과 다르거나 이미 끝난 복습이면 409 `REVIEW_ROUND_MISMATCH`.
 
 ## 5. 내 학습 현황
 
@@ -151,5 +162,5 @@
 
 ## 6. 아직 정하지 않은 것
 
-- 어휘, 관리자 API의 값. 맡은 사람이 구현을 시작할 때 이 문서에 더한다.
+- 비밀번호 변경, 푼 문제 다시 보기, 어휘, 관리자 API의 값. 맡은 사람이 구현을 시작할 때 이 문서에 더한다.
 - 이 문서의 CSRF 쿠키 방식은 스캐폴딩 때 실제로 되는지 확인한다.
