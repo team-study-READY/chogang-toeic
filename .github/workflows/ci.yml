@@ -115,7 +115,7 @@ jobs:
           java-version: "21"
       - uses: gradle/actions/setup-gradle@v4
         if: steps.detect.outputs.exists == 'true'
-      - name: ./gradlew build (ArchUnit · 단위 · Testcontainers)
+      - name: ./gradlew build (단위 · Testcontainers)
         if: steps.detect.outputs.exists == 'true'
         run: ./gradlew build --no-daemon
       # Docker를 못 찾으면 Testcontainers 테스트는 조용히 SKIPPED로 끝난다 → 통과로 세지 않는다

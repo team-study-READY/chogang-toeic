@@ -7,9 +7,9 @@
 | 이름 | 종류 | 언제 | 하는 일 |
 | --- | --- | --- | --- |
 | `ready-issue-splitter` | 스킬 (`/`로만) | 기획안 Must를 이슈로 나눌 때 | BE·FE 짝 이슈 초안 |
-| `ready-issue-coder` | 스킬 | 이슈 구현, 버그 | 분석 → 계획 → **승인 대기** → 구현 → 검증 → 보고 |
+| `ready-issue-coder` | 스킬 | 이슈 구현, 버그 | 엄격 대상은 계획 **승인** 뒤, 나머지는 바로 구현 → 검증 → 보고 |
 | `ready-contract-checker` | 에이전트 + 스킬 `ready-contract-check` | Controller·DTO·`api.ts`가 바뀜 | BE ↔ FE 대조, 정답 노출 확인 |
-| `ready-pr-reviewer` | 에이전트 + 스킬 `ready-pr-review` | L2·L3 PR 전 필수 | 규칙·결정과 대조, 지적과 빠진 테스트 |
+| `ready-pr-reviewer` | 에이전트 + 스킬 `ready-pr-review` | 엄격 대상 PR 전 필수 | 규칙·결정과 대조, 지적과 빠진 테스트 |
 | `ready-release-check` | 스킬 | 시연·릴리스 전 | Go / 조건부 / No-go 근거 |
 
 - 공동 스킬은 PR로만 고치고 이름을 `ready-`로 시작한다. 개인 스킬은 `~/.claude/skills/`에 두고 그 이름을 쓰지 않는다.

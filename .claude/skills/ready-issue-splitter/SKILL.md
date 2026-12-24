@@ -16,14 +16,14 @@ disable-model-invocation: true
 
 ```markdown
 ### feat(be): <제목>
-- 라벨: feature, side:be, area:<패키지>, (L3만) risk:L3
+- 라벨: feature, side:be, area:<패키지>, (엄격 대상만) risk:strict
 - 기획안 근거: <장> (Must)
 - 무엇을: …
 - 완료 조건:
   - [ ] 성공 경로
   - [ ] 권한 · 다른 수강생 id → 404
   - [ ] (해당하면) 정답 노출 없음 · 동시 요청 · 시간 경계
-- 작업 등급(예상): L<n>
+- 작업 구분: 일반 / 엄격
 - 이번에 하지 않는 것: …
 - 선행 · 짝 이슈: … / 일정: …
 ```
