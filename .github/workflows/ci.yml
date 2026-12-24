@@ -1,0 +1,145 @@
+# CI — PR과 develop·main push마다 문서 · 프론트엔드 · 백엔드를 검증한다.
+#
+# - job 이름(docs · frontend · backend)은 develop·main 보호 규칙의 필수 status check 이름과 같아야 한다.
+# - frontend/package.json · backend/build.gradle.kts 가 아직 없으면 그 job은 "건너뜀"을 출력하고 통과한다(뼈대 단계).
+#   스캐폴딩하면 같은 job이 자동으로 실제 검사를 시작한다.
+# - 비밀값을 쓰지 않는다. 백엔드 DB 테스트는 Testcontainers(러너의 Docker)로 MySQL을 띄운다 (D-007).
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [develop, main]
+
+# 같은 PR에 새 push가 오면 앞 실행은 취소한다. develop·main push는 커밋마다 결과를 남긴다.
+concurrency:
+  group: ci-${{ github.event.pull_request.number && format('pr-{0}', github.event.pull_request.number) || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  docs:
+    name: docs
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: 문서 상대 링크 검사
+        run: node scripts/check-docs.mjs
+
+  frontend:
+    name: frontend
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - name: detect
+        id: detect
+        working-directory: .
+        run: |
+          if [ -f frontend/package.json ]; then echo "exists=true" >> "$GITHUB_OUTPUT"
+          else echo "exists=false" >> "$GITHUB_OUTPUT"; echo "frontend/package.json 없음 — 건너뜀 (스캐폴딩 전)"; fi
+      - uses: pnpm/action-setup@v6
+        if: steps.detect.outputs.exists == 'true'
+        with:
+          package_json_file: frontend/package.json   # "packageManager": "pnpm@12.x" 로 버전 고정
+      - uses: actions/setup-node@v4
+        if: steps.detect.outputs.exists == 'true'
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+          cache-dependency-path: frontend/pnpm-lock.yaml
+      - if: steps.detect.outputs.exists == 'true'
+        run: pnpm install --frozen-lockfile
+      - if: steps.detect.outputs.exists == 'true'
+        name: 운영 의존성 취약점 (high 이상이면 실패)
+        run: pnpm audit --prod --audit-level high
+      - if: steps.detect.outputs.exists == 'true'
+        run: pnpm lint
+      - if: steps.detect.outputs.exists == 'true'
+        run: pnpm typecheck
+      - if: steps.detect.outputs.exists == 'true'
+        run: pnpm test   # CI=true 라 vitest가 watch 없이 한 번 돈다
+      - if: steps.detect.outputs.exists == 'true'
+        name: build
+        # .env.example과 같은 가짜 값만. 실제 비밀값을 넣지 않는다.
+        env:
+          VITE_API_BASE_URL: http://localhost:8080
+        run: pnpm build
+      - if: steps.detect.outputs.exists == 'true'
+        name: 번들 크기 (gzip)
+        run: |
+          {
+            echo "### 앱 번들 (gzip)"
+            echo '| 파일 | KB |'; echo '| --- | ---: |'
+            for f in dist/assets/*.js; do printf '| %s | %s |\n' "$(basename "$f")" "$(( $(gzip -c "$f" | wc -c) / 1024 ))"; done | sort -t'|' -k3 -nr | head -15
+          } >> "$GITHUB_STEP_SUMMARY"
+      - if: steps.detect.outputs.exists == 'true'
+        name: 빌드 산출물 비밀값 검사 (개발규칙 1-10)
+        working-directory: .
+        run: |
+          # 빌드 뒤인데 산출물 폴더가 없으면 검사가 조용히 빠지므로 실패시킨다.
+          [ -d frontend/dist ] || { echo "::error::frontend/dist 없음 — 빌드 경로 확인"; exit 1; }
+          bash .github/scripts/bundle-secret-check.sh frontend/dist
+
+  backend:
+    name: backend
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - name: detect
+        id: detect
+        working-directory: .
+        run: |
+          if [ -f backend/build.gradle.kts ] || [ -f backend/build.gradle ]; then echo "exists=true" >> "$GITHUB_OUTPUT"
+          else echo "exists=false" >> "$GITHUB_OUTPUT"; echo "backend/build.gradle(.kts) 없음 — 건너뜀 (스캐폴딩 전)"; fi
+      - name: Gradle Wrapper 검증
+        if: steps.detect.outputs.exists == 'true'
+        uses: gradle/actions/wrapper-validation@v4
+      - uses: actions/setup-java@v6
+        if: steps.detect.outputs.exists == 'true'
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: gradle/actions/setup-gradle@v4
+        if: steps.detect.outputs.exists == 'true'
+      - name: ./gradlew build (ArchUnit · 단위 · Testcontainers)
+        if: steps.detect.outputs.exists == 'true'
+        run: ./gradlew build --no-daemon
+      # Docker를 못 찾으면 Testcontainers 테스트는 조용히 SKIPPED로 끝난다 → 통과로 세지 않는다
+      - name: DB 테스트가 실제로 돌았는지 확인
+        if: steps.detect.outputs.exists == 'true'
+        run: |
+          shopt -s nullglob
+          files=(build/test-results/test/TEST-*.xml)
+          [ ${#files[@]} -eq 0 ] && { echo "테스트 결과 없음 (아직 테스트가 없으면 정상)"; exit 0; }
+          total=0; skipped=0
+          for f in "${files[@]}"; do
+            t=$(grep -o -m1 'tests="[0-9]*"' "$f" | grep -o '[0-9]*'); s=$(grep -o -m1 'skipped="[0-9]*"' "$f" | grep -o '[0-9]*')
+            total=$((total + t)); skipped=$((skipped + s))
+            case "$f" in *DbTest*|*IntegrationTest*|*IsolationTest*|*RaceTest*)
+              [ "$s" -ne 0 ] && { echo "::error::$f 에서 $s 개가 건너뛰었다 (Docker · Testcontainers 확인)"; exit 1; } ;;
+            esac
+          done
+          {
+            echo "### 백엔드 테스트"; echo "전체 $total · 건너뜀 $skipped"
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: 테스트 리포트 보관 (실패 때)
+        if: failure() && steps.detect.outputs.exists == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: backend-test-report
+          path: backend/build/reports/tests/test
+          retention-days: 7

@@ -1,0 +1,14 @@
+# 라벨 정의. 영역 이름은 백엔드 패키지 이름과 같다 (docs/01-overview/기술스택.md 3장).
+- { name: feature, color: "1d76db", description: "기능 (feat)" }
+- { name: bug, color: "d73a4a", description: "버그 (fix)" }
+- { name: decision, color: "fbca04", description: "결정 필요 → 결정기록 D-번호" }
+- { name: chore, color: "cfd3d7", description: "docs · chore · refactor · test" }
+- { name: "side:fe", color: "bfdadc", description: "frontend/" }
+- { name: "side:be", color: "bfdadc", description: "backend/" }
+- { name: "side:infra", color: "bfdadc", description: "infra/ · 관측" }
+- { name: "side:docs", color: "bfdadc", description: "docs/" }
+- { name: "area:account", color: "c5def5", description: "계정·로그인·반·학습 목표" }
+- { name: "area:content", color: "c5def5", description: "문제·해설·어휘·파일 등록" }
+- { name: "area:learning", color: "c5def5", description: "풀이·오늘의 학습·오답 복습·어휘 테스트" }
+- { name: "area:report", color: "c5def5", description: "반별 취약 유형" }
+- { name: "risk:L3", color: "b60205", description: "인증·권한·개인정보·정답 노출·마이그레이션·CI (ai-rules 작업 등급)" }

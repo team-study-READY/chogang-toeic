@@ -1,0 +1,30 @@
+name: 결정
+description: 문서에 없는 결정이 필요하다 (정해지면 결정기록에 D-번호)
+labels: ["decision"]
+body:
+  - type: textarea
+    id: question
+    attributes:
+      label: 정할 것
+      description: 무엇을 정해야 하고 무엇이 막혀 있나
+    validations:
+      required: true
+  - type: textarea
+    id: options
+    attributes:
+      label: 선택지
+      value: |
+        | 선택지 | 장점 | 단점 | 바뀌는 것 (DB·API·화면) |
+        | --- | --- | --- | --- |
+        | A |  |  |  |
+        | B |  |  |  |
+    validations:
+      required: true
+  - type: textarea
+    id: recommend
+    attributes:
+      label: 추천과 이유
+  - type: input
+    id: deadline
+    attributes:
+      label: 언제까지 정해야 하나

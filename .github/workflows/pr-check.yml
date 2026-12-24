@@ -1,0 +1,100 @@
+# PR 규칙 검사: 제목·브랜치 형식, 이슈 연결, AI 표기, 비밀값, 마이그레이션 규칙, 문서 동기화, 워크플로 권한.
+name: pr-check
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+
+permissions:
+  contents: read
+  pull-requests: read   # AI 표기 검사가 PR 본문·커밋을 읽는다
+
+jobs:
+  pr-check:
+    name: pr-check
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: PR 제목 형식 (CONTRIBUTING 2장)
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          re='^(feat|fix|docs|refactor|test|chore|design)(\([a-z0-9,-]+\))?: .+'
+          if ! [[ "$TITLE" =~ $re ]]; then
+            echo "::error::PR 제목은 '종류(범위): 요약 (#이슈)' 형식이어야 합니다. 예: feat(be): 문제 풀이와 채점 (#12)"; exit 1
+          fi
+      - name: main에는 develop 릴리스 PR만 (CONTRIBUTING 2-2, D-011)
+        if: github.event.pull_request.base.ref == 'main'
+        env:
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          BASE_REPO: ${{ github.repository }}
+        run: |
+          if [ "$HEAD_REF" != "develop" ] || [ "$HEAD_REPO" != "$BASE_REPO" ]; then
+            echo "::error::main으로는 develop → main 릴리스 PR만 엽니다. 작업 브랜치는 develop으로 PR을 여세요."; exit 1
+          fi
+      - name: 브랜치 이름·이슈 연결 (CONTRIBUTING 2장)
+        if: github.event.pull_request.base.ref != 'main' && !startsWith(github.event.pull_request.head.ref, 'dependabot/')
+        env:
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          BODY: ${{ github.event.pull_request.body }}
+        run: |
+          fail=0
+          re='^(feat|fix|docs|refactor|test|chore|design)/[0-9]+-[a-z0-9-]+$'
+          if ! [[ "$HEAD_REF" =~ $re ]] && [[ "$HEAD_REF" != revert-* ]]; then
+            echo "::error::브랜치 이름은 '종류/이슈번호-영문-요약' 형식이어야 합니다. 예: feat/12-answer-submit. 현재: $HEAD_REF"; fail=1
+          fi
+          # HTML 주석 안의 참조는 화면에 안 보이므로 지우고 본다
+          if ! printf '%s' "$BODY" | perl -0pe 's/<!--.*?-->//gs' | grep -Eqi '(^|[^A-Za-z0-9_])(close[sd]?|fix(e[sd])?|resolve[sd]?|refs?):?[[:space:]]+#[0-9]+'; then
+            echo "::error::본문에 'Closes #번호'(이슈 완료) 또는 'Refs #번호'(일부)가 필요합니다."; fail=1
+          fi
+          exit $fail
+      - name: AI 공동 작성자 표기 (ai-rules 「AI는 도구다」)
+        # 릴리스 PR(base main)도 검사한다: 그 본문이 main 머지 커밋 메시지가 된다
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          REPO: ${{ github.repository }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          # PR 본문 + 커밋 메시지·작성자.
+          # main에 이미 들어간 커밋(origin/main의 조상)은 force push 없이 고칠 수 없어 건너뛴다. 새 커밋은 모두 검사한다.
+          # 실패하면 대입이 실패해 단계도 실패한다 (fail-closed).
+          text=$(gh pr view "$PR" --repo "$REPO" --json body -q '.body // ""')
+          not=()
+          if git rev-parse -q --verify origin/main >/dev/null; then not=(--not origin/main)
+          else echo "::notice::origin/main 없음 — 건너뛰지 않고 모든 커밋을 검사"; fi
+          echo "검사할 커밋: $(git rev-list --count "$BASE_SHA..$HEAD_SHA" "${not[@]}") / PR 범위 $(git rev-list --count "$BASE_SHA..$HEAD_SHA")"
+          text+=$'\n'$(git log --format='%B%n%an <%ae>%n%cn <%ce>' "$BASE_SHA..$HEAD_SHA" "${not[@]}")
+          pattern='co-authored-by:.*(claude|anthropic|copilot|cursor|codex|openai|chatgpt|gemini|devin-ai|devin@cognition)|noreply@anthropic\.com|cursoragent@cursor\.com|noreply@openai\.com|<([0-9]+\+)?(copilot|[a-z0-9-]*(claude|copilot|codex|gemini|devin-ai)[a-z0-9-]*\[bot\])@users\.noreply\.github\.com>|generated with \[?claude'
+          if printf '%s\n' "$text" | grep -Eiq "$pattern"; then
+            printf '%s\n' "$text" | grep -Ein "$pattern" | head -5
+            echo "::error::커밋 또는 PR 본문에 AI 공동 작성자 표기가 있습니다. 지우고 다시 push하세요 (본문은 편집, 커밋은 새 커밋으로 되돌리기 어렵다면 PR을 다시 여세요)."; exit 1
+          fi
+          echo "AI 표기 없음"
+      - name: 문서 동기화 (CONTRIBUTING 3장)
+        if: github.event.pull_request.base.ref != 'main'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          files=$(git -c core.quotepath=false diff --name-only "$BASE_SHA...$HEAD_SHA")
+          has() { printf '%s\n' "$files" | grep -Eq "$1"; }
+          docs=0; has '^docs/(02-planning/domains|03-design|04-development)/' && docs=1
+          if has '^backend/src/main/resources/db/migration/' && [ $docs -eq 0 ]; then
+            echo "::error::마이그레이션이 바뀌었는데 같은 PR에 도메인·설계·개발 문서 변경이 없습니다 (CONTRIBUTING 3장)."; exit 1
+          fi
+          if has '^backend/src/main/java/.*(Controller\.java|/dto/|ErrorCode\.java)' && [ $docs -eq 0 ]; then
+            echo "::warning::Controller·DTO·ErrorCode가 바뀌었는데 문서 변경이 없습니다. 요청·응답이 달라졌다면 문서도 고치세요."
+          fi
+          echo "문서 동기화 검사 끝"
+      - name: 비밀값·민감 파일
+        run: bash .github/scripts/secret-scan.sh "${{ github.event.pull_request.base.sha }}" "${{ github.event.pull_request.head.sha }}"
+      - name: DB·Flyway 규칙 (개발규칙 1-8)
+        run: bash .github/scripts/db-rules.sh "${{ github.event.pull_request.base.sha }}" "${{ github.event.pull_request.head.sha }}"
+      - name: 워크플로 권한 (최상위 permissions 필수, 통째 권한·위험한 트리거 금지)
+        run: bash .github/scripts/workflow-permissions.sh

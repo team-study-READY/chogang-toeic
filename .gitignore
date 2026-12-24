@@ -1,0 +1,48 @@
+# 비밀값 (예시 파일만 커밋)
+.env
+.env.*
+!.env.example
+!.env.*.example
+*.pem
+*.key
+*firebase-adminsdk*.json
+
+# 협력 학원의 문제·어휘·음원 자료 (공개 레포에 올리지 않는다, D-010). 가짜 예시만 *sample*
+/private/
+*.csv
+*.xlsx
+*.xls
+*.hwp
+*.hwpx
+*.mp3
+*.wav
+*.m4a
+!*sample*.csv
+
+# OS · IDE
+.DS_Store
+Thumbs.db
+.idea/
+*.iml
+.vscode/*
+!.vscode/extensions.json
+
+# frontend
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+.vite/
+
+# backend
+.gradle/
+build/
+!gradle/wrapper/gradle-wrapper.jar
+out/
+*.log
+
+# Claude 개인 설정 (팀 공통은 .claude/settings.json)
+.claude/settings.local.json
+
+# Claude 개인 지시 (팀 공통은 CLAUDE.md)
+CLAUDE.local.md
