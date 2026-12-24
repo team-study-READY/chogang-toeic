@@ -18,7 +18,7 @@
 | --- | --- |
 | 이슈 구현·버그 | "#12 구현해줘" |
 | BE↔FE 확인 | "ready-contract-checker로 이 브랜치 점검해줘" |
-| PR 올리기 전 | "ready-pr-reviewer로 점검해줘" (로그인·권한·정답 노출·DB·개인정보·CI는 필수) |
+| PR 올리기 전 | "ready-pr-reviewer로 점검해줘" (로그인·권한·정답 노출·DB·개인정보·CI·AI 규칙는 필수) |
 | 기획안 → 이슈 초안 | `/ready-issue-splitter` |
 | 시연·릴리스 전 | "시연 점검해줘" |
 
