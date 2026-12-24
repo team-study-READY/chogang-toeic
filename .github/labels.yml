@@ -7,9 +7,8 @@
 - { name: "side:be", color: "bfdadc", description: "backend/" }
 - { name: "side:infra", color: "bfdadc", description: "infra/ · 관측" }
 - { name: "side:docs", color: "bfdadc", description: "docs/" }
-- { name: "area:account", color: "c5def5", description: "계정·로그인·반·학습 목표" }
-- { name: "area:content", color: "c5def5", description: "문제·해설·어휘·파일 등록" }
-- { name: "area:learning", color: "c5def5", description: "풀이·오늘의 학습·오답 복습·어휘 테스트" }
-- { name: "area:ai", color: "c5def5", description: "AI 분석 요청·형식 검사·실패 처리" }
-- { name: "area:report", color: "c5def5", description: "반별 취약 유형" }
+- { name: "area:account", color: "c5def5", description: "계정·이메일 확인·로그인·학습 목표" }
+- { name: "area:content", color: "c5def5", description: "문제·해설·어휘·파일 등록·검수" }
+- { name: "area:learning", color: "c5def5", description: "풀이·오늘의 학습·자유 학습·오답 복습·어휘 테스트" }
+- { name: "area:ai", color: "c5def5", description: "AI 분석·추천 구성·계획·검사·실패 처리" }
 - { name: "risk:strict", color: "b60205", description: "인증·권한·개인정보·정답 노출·마이그레이션·CI·AI 규칙 (ai-rules 엄격 대상)" }

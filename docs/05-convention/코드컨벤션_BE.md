@@ -22,10 +22,9 @@ com.ready.toeic.learning
 | 도메인 | 부를 수 있는 도메인 |
 | --- | --- |
 | `account` | — |
-| `content` | — |
+| `content` | `ai` (② 유사 문제 초안) |
 | `ai` | — |
 | `learning` | `account`, `content`, `ai` |
-| `report` | `account`, `content`, `learning` |
 | `global` | — |
 
 ## 2. 이름 🟡
@@ -49,4 +48,4 @@ com.ready.toeic.learning
 
 | 날짜 | 바꾼 내용 | 이슈 |
 | --- | --- | --- |
-| 2026-12-24 | 처음 작성 (팀 노션 양식에 맞춤) | #10 |
+| 2026-12-24 | 처음 작성 (팀 노션 양식에 맞춤), 방향 결정(D-023~D-032) 반영 | #10 |

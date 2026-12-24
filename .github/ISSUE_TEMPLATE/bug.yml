@@ -6,7 +6,7 @@ body:
     id: steps
     attributes:
       label: 재현 절차
-      placeholder: "1. 수강생 계정으로 로그인\n2. ..."
+      placeholder: "1. 학습자 계정으로 로그인\n2. ..."
     validations:
       required: true
   - type: textarea
