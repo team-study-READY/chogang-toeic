@@ -22,16 +22,17 @@
 | 상태 | `code` | 언제 |
 | --- | --- | --- |
 | 400 | `INVALID_INPUT` | 값이 틀림 |
-| 400 | `INVALID_EMAIL_CODE` · `EXPIRED_EMAIL_CODE` | 메일의 확인 번호가 틀림(5번 틀려 못 쓰게 된 것 포함) · 만료됨 |
+| 400 | `INVALID_EMAIL_CODE` · `EXPIRED_EMAIL_CODE` | 메일의 확인 번호가 틀림(5번 틀려 못 쓰게 된 것 포함) · 번호는 맞지만 만료됨 |
 | 401 | `UNAUTHENTICATED` | 로그인 안 함, 세션 끝남 |
 | 401 | `LOGIN_FAILED` | 이메일이나 비밀번호가 틀림 (어느 쪽인지 알리지 않음) |
 | 403 | `FORBIDDEN` | 역할이 다름, CSRF 토큰 없음 |
 | 404 | `NOT_FOUND` | 없음, 남의 것 |
-| 409 | `EMAIL_TAKEN` | 이미 가입한 이메일. 맞는 확인 번호를 낸 뒤에만 알린다 |
+| 409 | `EMAIL_TAKEN` | 번호를 받은 사이에 같은 이메일로 먼저 가입함 |
+| 409 | `INVALID_QUESTION_STATUS` | 지금 상태에서 할 수 없는 문제 변경 (D02) |
 | 409 | `ALREADY_ANSWERED` | 이미 낸 문제에 다른 답 |
 | 409 | `SET_CLOSED` | 날짜가 바뀐 세트에 새 답 |
 | 409 | `REVIEW_NOT_DUE` · `REVIEW_ROUND_MISMATCH` | 복습일 전 · 회차가 지금과 다름 |
-| 429 | `TOO_MANY_ATTEMPTS` | 너무 많이 실패함 |
+| 429 | `TOO_MANY_ATTEMPTS` | 너무 많이 실패했거나 번호를 너무 자주 청함 |
 
 ## 2. 가입·로그인
 
@@ -86,7 +87,7 @@
   "requestedCount": 20,
   "pickedBy": "AI",
   "weakTypes": [
-    { "type": "전치사", "solved": 10, "correct": 4, "picked": 10 }
+    { "part": 5, "type": "전치사", "solved": 10, "correct": 4, "picked": 10 }
   ],
   "items": [
     {
@@ -109,7 +110,7 @@
 - `choices`는 Part 2에서 3개다. `group`은 Part 5를 뺀 모든 파트에 있다(②). 모양은 그때 정하고, Part 5에서는 항상 `null`이다.
 - 남은 문제가 모자라면 `items`가 `requestedCount`보다 적다. 하나도 없으면 빈 배열이다.
 
-`POST /api/study/free` → 200. 응답은 위와 같고 `weakTypes`는 빈 배열이다. 다 풀지 않은 오늘의 자유 학습 세트가 있으면 새로 만들지 않고 그것을 준다.
+`POST /api/study/free` → 200. 응답은 위와 같고 `weakTypes`는 빈 배열이다. 같은 파트와 유형의 다 풀지 않은 오늘 세트가 있으면 그것을 주고, 다르면 새로 만든다. 넣을 문제가 없으면 `items`가 빈 배열이다.
 
 ```json
 { "part": 5, "type": "전치사" }
@@ -223,7 +224,7 @@
   "dailyCount": 20,
   "chosenByLearner": false,
   "decidedBy": "AI",
-  "focusTypes": ["전치사", "시제"],
+  "focusTypes": [ { "part": 5, "type": "전치사" }, { "part": 5, "type": "시제" } ],
   "wordCount": 10,
   "solvedThisWeek": 34,
   "targetThisWeek": 140,
