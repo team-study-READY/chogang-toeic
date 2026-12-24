@@ -5,7 +5,7 @@ description: API 계약을 대조한다. 백엔드 Controller·DTO·ErrorCode와
 
 # API 계약 점검
 
-**기준:** `docs/02-planning/domains/`의 API 표(🟡). 표에 없는 필드는 백엔드의 springdoc 명세와 프론트를 대조하고, 문서와 코드가 다르면 차이를 보고한다. 응답에 들어가면 안 되는 값은 개발규칙 1장이 기준이다.
+**기준:** `docs/02-planning/domains/`의 API 표와 `docs/03-design/API명세서.md`(🟡). 표에 없는 필드는 백엔드의 springdoc 명세와 프론트를 대조하고, 문서와 코드가 다르면 차이를 보고한다. 응답에 들어가면 안 되는 값은 개발규칙 1장이 기준이다.
 
 브랜치·PR 범위면 `git fetch origin` 뒤 `git diff origin/develop...HEAD --name-only`로 파일을 먼저 추린다.
 
